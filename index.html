@@ -1,130 +1,7 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Secure Vault Bot</title>
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.1.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.1.0/firebase-database-compat.js"></script>
-
-    <style>
-        * { box-sizing: border-box; }
-        body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background-color: #1c1c1d; color: white; margin: 0; padding: 20px; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
-        .card { background: #2c2c2e; padding: 25px; border-radius: 20px; width: 100%; max-width: 380px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
-        h2 { color: #3390ec; margin-bottom: 15px; }
-        .input-group { position: relative; width: 100%; margin-bottom: 15px; }
-        input { width: 100%; padding: 15px; border-radius: 12px; border: 1px solid #444; background: #3a3a3c; color: white; font-size: 16px; outline: none; }
-        .eye-icon { position: absolute; right: 15px; top: 50%; transform: translateY(-50%); cursor: pointer; font-size: 20px; }
-        button { width: 100%; padding: 15px; border-radius: 12px; border: none; background: #3390ec; color: white; font-weight: bold; font-size: 16px; cursor: pointer; transition: 0.2s; }
-        button:active { transform: scale(0.98); }
-        .forgot-link { color: #ff3b30; font-size: 13px; cursor: pointer; margin-top: 15px; display: block; font-weight: bold; }
-        .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 20px; }
-        .menu-item { background: #3a3a3c; padding: 20px; border-radius: 15px; text-align: center; font-weight: bold; }
-        .hidden { display: none; }
-        .back-btn { background: #444; margin-top: 10px; }
-    </style>
-</head>
-<body>
-
-    <div id="auth-section" class="card">
-        <h2 id="header-title">Welcome</h2>
-        
-        <div id="reg-fields">
-            <input type="tel" id="phoneInput" placeholder="Phone Number (Recovery အတွက်)" style="margin-bottom: 15px;">
-        </div>
-
-        <div class="input-group">
-            <input type="password" id="passInput" placeholder="Enter Password">
-            <span class="eye-icon" onclick="togglePassword()">👁️</span>
-        </div>
-        
-        <button id="auth-btn" onclick="handleAuth()">Submit</button>
-        <span class="forgot-link hidden" id="forgot-btn" onclick="showRecovery()">Forgot Password?</span>
-    </div>
-
-    <div id="recovery-section" class="card hidden">
-        <h2>Recovery</h2>
-        <p style="font-size: 13px; color: #aaa; margin-bottom: 15px;">စာရင်းသွင်းခဲ့သော ဖုန်းနံပါတ်ကို ထည့်ပါ။</p>
-        <input type="tel" id="recoverPhoneInput" placeholder="Enter Phone Number">
-        <button style="margin-top: 15px;" onclick="recoverPassword()">OK</button>
-        <button class="back-btn" onclick="hideRecovery()">Back</button>
-    </div>
-
-    <div id="main-menu" class="card hidden">
-        <h2>Vault Menu</h2>
-        <div class="menu-grid">
-            <div class="menu-item">📷 Photo</div>
-            <div class="menu-item">🎥 Video</div>
-            <div class="menu-item">📁 File</div>
-            <div class="menu-item">🔗 Link</div>
-        </div>
-        <button style="background: #ff3b30; margin-top: 25px;" onclick="location.reload()">Logout</button>
-    </div>
-
-    <script>
-        const firebaseConfig = {
-            apiKey: "AIzaSyBsK3hDCSGAWbuFH2DKbAv81Ysk9skRxK4",
-            authDomain: "wptuser-6ee06.firebaseapp.com",
-            projectId: "wptuser-6ee06",
-            storageBucket: "wptuser-6ee06.firebasestorage.app",
-            databaseURL: "https://wptuser-6ee06-default-rtdb.firebaseio.com",
-            messagingSenderId: "501249763914",
-            appId: "1:501249763914:web:165aff2720f1c03d0cd4b3"
-        };
-
-        firebase.initializeApp(firebaseConfig);
-        const db = firebase.database();
-        const tg = window.Telegram.WebApp;
-        tg.expand();
-
-        const userId = tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : "test_user";
-        const userRef = db.ref('users/' + userId);
-
-        userRef.once('value', (snapshot) => {
-            if (snapshot.exists()) {
-                document.getElementById('reg-fields').classList.add('hidden');
-                document.getElementById('forgot-btn').classList.remove('hidden');
-                document.getElementById('header-title').innerText = "Login";
-            } else {
-                document.getElementById('header-title').innerText = "Register";
+function deleteNote(key) {
+            if(confirm("ဖျက်မှာ သေချာပါသလား?")) {
+                userRef.child('notes').child(key).remove().then(() => loadNotes());
             }
-        });
-
-        function togglePassword() {
-            const p = document.getElementById('passInput');
-            p.type = p.type === "password" ? "text" : "password";
-        }
-
-        function handleAuth() {
-            const pass = document.getElementById('passInput').value;
-            const phone = document.getElementById('phoneInput').value;
-
-            userRef.once('value', (snapshot) => {
-                const data = snapshot.val();
-                if (!data) {
-                    if(!phone || !pass) return tg.showAlert("အချက်အလက် အကုန်ဖြည့်ပါ။");
-                    
-                    // Registering User
-                    userRef.set({ password: pass, phone: phone }).then(() => {
-                        // Success Message Box ပေါ်လာစေရန်
-                        tg.showPopup({
-                            title: 'Success!',
-                            message: 'Created Account, successful 💯',
-                            buttons: [{type: 'ok'}]
-                        }, function() {
-                            showMenu();
-                        });
-                        tg.HapticFeedback.notificationOccurred('success');
-                    });
-                } else {
-                    if (data.password === pass) showMenu();
-                    else {
-                        tg.showAlert("Password မှားနေပါသည်။");
-                        tg.HapticFeedback.notificationOccurred('error');
-                    }
-                }
-            });
         }
 
         function showRecovery() {
@@ -142,22 +19,10 @@
             userRef.once('value', (snapshot) => {
                 const data = snapshot.val();
                 if (data && data.phone === inputPhone) {
-                    tg.showPopup({
-                        title: 'Password Recovery',
-                        message: 'သင့် Password မှာ: ' + data.password,
-                        buttons: [{type: 'close'}]
-                    });
+                    tg.showPopup({ title: 'Recovery', message: 'သင့် Password မှာ: ' + data.password, buttons: [{type: 'close'}] });
                     hideRecovery();
-                } else {
-                    tg.showAlert("ဖုန်းနံပါတ် မှားယွင်းနေပါသည်။");
-                }
+                } else tg.showAlert("ဖုန်းနံပါတ် မှားယွင်းနေပါသည်။");
             });
-        }
-
-        function showMenu() {
-            document.getElementById('auth-section').classList.add('hidden');
-            document.getElementById('main-menu').classList.remove('hidden');
-            tg.HapticFeedback.impactOccurred('medium');
         }
     </script>
 </body>
